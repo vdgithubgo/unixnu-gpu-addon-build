@@ -9,7 +9,7 @@ env:
   HOMEBREW_NO_ENV_HINTS: 1
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 360
     steps:
       - name: Check out UniXNU upstream
