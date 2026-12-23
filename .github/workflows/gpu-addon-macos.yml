@@ -1,0 +1,59 @@
+name: gpu-addon (Adreno 650 / iPadOS 17)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
+  HOMEBREW_NO_ENV_HINTS: 1
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 360
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Check out UniXNU upstream
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Report toolchain
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Install host tools
+        run: |
+          brew install glslang bison cmake ninja pkgconf rustup llvm
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix rustup)/bin" >> "$GITHUB_PATH"
+          rustup default stable
+          rustup component add rust-src
+          rustc --version
+      - name: Build Turnip
+        run: python3 scripts/build-turnip-darwin.py --target ios
+      - name: Build AdrenoMetal plugin
+        run: python3 scripts/build-adreno-metal-plugin.py --target ios
+      - name: Pack gpu.addon
+        run: python3 scripts/make-gpu-addon.py build/gpu.addon
+      - name: Stage artifact
+        run: |
+          mkdir -p dist
+          cp build/gpu.addon dist/
+          cp build/adreno-metal-plugin/trust.json dist/ || true
+          ditto -c -k --keepParent build/adreno-metal-plugin/NativeAdrenoMetal.bundle dist/NativeAdrenoMetal.bundle.zip
+          ls -la dist
+          shasum -a 256 dist/*
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-addon-adreno650-ios17
+          path: dist/*
+          retention-days: 14
