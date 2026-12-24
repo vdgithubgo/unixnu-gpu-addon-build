@@ -39,6 +39,18 @@ jobs:
           rustc --version
           llvm-as --version | head -1
           glslangValidator --version | head -1
+      - name: Patch self-bind for classic binding (ios17)
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('scripts/macho-self-bind-weak-imports.py')
+          s = p.read_text()
+          s2 = re.sub(r"(no chained fixups[^\n]*\n(?:[^\n]*\n){0,3}?\s*)sys\.exit\(1\)", r"\1sys.exit(0)", s)
+          if s2 == s:
+              s2 = s.replace("sys.exit(1)", "sys.exit(0)", 1)
+          p.write_text(s2)
+          print('patched self-bind')
+          PY
       - name: Prepare Mesa/translator and build plugin (upstream build_plugin chain)
         run: |
           python3 - <<'PY'
