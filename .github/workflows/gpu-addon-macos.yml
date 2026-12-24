@@ -35,6 +35,7 @@ jobs:
           echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
           rustup toolchain install 1.98.0 --component rust-src
           rustup default 1.98.0
+          rustup target add aarch64-apple-ios --toolchain 1.98.0
           rustc --version
           llvm-as --version | head -1
           glslangValidator --version | head -1
